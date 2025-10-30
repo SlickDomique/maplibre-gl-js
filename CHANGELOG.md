@@ -1,7 +1,7 @@
 ## main
 
 ### ✨ Features and improvements
-- _...Add new stuff here..._
+- Improved the camera terrain detection to prevent the camera getting into the terrain ([#1542](https://github.com/maplibre/maplibre-gl-js/issues/1542))
 
 ### 🐞 Bug fixes
 - _...Add new stuff here..._

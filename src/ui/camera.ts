@@ -1246,12 +1246,40 @@ export abstract class Camera extends Evented {
         if (!this.terrain && tr.elevation >= 0 && tr.pitch <= 90) {
             return {};
         }
+
         const cameraLngLat = tr.getCameraLngLat();
         const cameraAltitude = tr.getCameraAltitude();
-        const minAltitude = this.terrain ? this.terrain.getElevationForLngLatZoom(cameraLngLat, tr.zoom) : 0;
-        if (cameraAltitude < minAltitude) {
+        const zoom = tr.tileZoom;
+
+        // Create points around the camera to sample for the terrain height
+        const radius = 0.000005;
+        const samplePoints = [
+            cameraLngLat,
+            new LngLat(cameraLngLat.lng + radius, cameraLngLat.lat),
+            new LngLat(cameraLngLat.lng - radius, cameraLngLat.lat),
+            new LngLat(cameraLngLat.lng, cameraLngLat.lat + radius),
+            new LngLat(cameraLngLat.lng, cameraLngLat.lat - radius)
+        ];
+
+        const getElevation = (point: LngLat) => this.terrain ? this.terrain.getMaxTileElevationForLngLatZoom(point, zoom) : 0;
+        
+        // Get max elevation from all sample points
+        const elevations = samplePoints.map(point => getElevation(point));
+        const centerElevation = elevations[0];
+        
+        // Calculate terrain gradient from samples
+        const gradients = elevations.slice(1).map(e => Math.abs(e - centerElevation));
+        const maxElevation = Math.max(...elevations);
+        const maxGradient = Math.max(...gradients);
+
+        // Adjust safety margin based on terrain gradient
+        const baseMargin = 15;
+        const safetyMargin = baseMargin + (maxGradient * 2); // Add extra margin in steep areas
+        
+        // Keep camera above terrain with safety margin
+        if (cameraAltitude < maxElevation + safetyMargin) {
             const newCamera = this.calculateCameraOptionsFromTo(
-                cameraLngLat, minAltitude, tr.center, tr.elevation);
+                cameraLngLat, maxElevation + safetyMargin, tr.center, tr.elevation);
             return {
                 pitch: newCamera.pitch,
                 zoom: newCamera.zoom,

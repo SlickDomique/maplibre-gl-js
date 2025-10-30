@@ -459,6 +459,11 @@ export class Terrain {
         return this.getMinMaxElevation(tileID).minElevation ?? 0;
     }
 
+    getMaxTileElevationForLngLatZoom(lnglat: LngLat, zoom: number){
+        const {tileID} = this._getOverscaledTileIDFromLngLatZoom(lnglat, zoom);
+        return this.getMinMaxElevation(tileID).maxElevation ?? 0;
+    }
+
     /**
      * Get the minimum and maximum elevation contained in a tile. This includes any
      * exaggeration included in the terrain.
